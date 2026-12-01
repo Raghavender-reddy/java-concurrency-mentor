@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Concurrency Mentor — Zero to Expert</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#lesson" class="brand" data-nav="lesson">
+        <span class="brand-mark" aria-hidden="true">J‖</span>
+        <span class="brand-text">
+          <strong>Java Concurrency Mentor</strong>
+          <small>Zero → Expert · JVM &amp; Spring Boot</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-btn active" data-view="lesson">Current Lesson</button>
+        <button class="nav-btn" data-view="roadmap">Roadmap <span class="badge-count" id="nav-topic-progress">0/62</span></button>
+        <button class="nav-btn" data-view="capstones">Capstones <span class="badge-count">8</span></button>
+        <button class="nav-btn" data-view="methodology">Charter</button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <span id="theme-icon">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: CURRENT LESSON ==================== -->
+    <section id="view-lesson" class="view active" aria-labelledby="lesson-title">
+      <div class="lesson-hero">
+        <div class="lesson-meta">
+          <span class="pill pill-accent">Module 1 · Topic 1</span>
+          <span class="pill" id="current-topic-status-pill">IN PROGRESS</span>
+        </div>
+        <h1 id="lesson-title">OS Processes vs. Threads &amp; Sequential Execution Bottlenecks</h1>
+        <p class="lead">
+          Explained in plain, everyday language: why doing one task after another is slow, why opening 100 separate programs wastes computer memory, and how <strong>Threads</strong> let one program do many things at once.
+        </p>
+
+        <div class="lesson-controls">
+          <label class="inline-label" for="topic-status-select">Topic Status:</label>
+          <select id="topic-status-select" class="select-control">
+            <option value="NOT STARTED">NOT STARTED</option>
+            <option value="IN PROGRESS">IN PROGRESS</option>
+            <option value="THEORY COMPLETED">THEORY COMPLETED</option>
+            <option value="HANDS-ON COMPLETED">HANDS-ON COMPLETED</option>
+            <option value="MASTERED">MASTERED</option>
+          </select>
+          <button class="btn btn-ghost" type="button" data-jump="lab">Jump to Hands-On Lab ↓</button>
+        </div>
+      </div>
+
+      <!-- 1. Real-World Problem (School-Level Everyday Examples First) -->
+      <article class="card">
+        <div class="section-eyebrow">01 · Real-World Problem &amp; Everyday Examples</div>
+        <h2>Why Waiting One-by-One Wastes Time</h2>
+        <p>
+          Think about getting ready for school in the morning. You have three simple jobs:
+        </p>
+
+        <div class="example-grid">
+          <div class="example-card">
+            <span class="example-tag">Example 1 · School Morning</span>
+            <h3>Making Breakfast One-by-One vs. Together</h3>
+            <p>
+              Suppose boiling milk takes <strong>5 mins</strong>, toasting bread takes <strong>3 mins</strong>, and packing your bag takes <strong>2 mins</strong>.
+            </p>
+            <p class="small-note">
+              <strong>One-by-one (Sequential):</strong> You stand staring at the milk for 5 mins, <em>then</em> toast bread for 3 mins, <em>then</em> pack your bag for 2 mins = <strong>10 minutes!</strong><br/>
+              <strong>At the same time (Concurrent):</strong> Put milk on the stove, drop bread in the toaster, and pack your bag while both are heating = done in <strong>5 minutes!</strong>
+            </p>
+          </div>
+
+          <div class="example-card">
+            <span class="example-tag">Example 2 · Movie Ticket Counter</span>
+            <h3>1 Ticket Counter vs. 3 Clerks in One Room</h3>
+            <p>
+              Imagine 100 students waiting to buy movie tickets. If there is only <strong>1 clerk</strong>, student #100 waits forever.
+            </p>
+            <p class="small-note">
+              <strong>Building 100 separate cinemas (100 Processes)?</strong> Crazy expensive! You don’t build 100 buildings—you put <strong>3 ticket clerks (Threads)</strong> inside <strong>1 cinema building (Process)</strong> sharing the same seat chart!
+            </p>
+          </div>
+        </div>
+
+        <p style="margin-top: 1rem;">
+          <strong>Now connect this to software:</strong> Imagine an online shopping app (like Amazon) when you click <strong>“Buy Now”</strong> (<code>POST /api/orders/checkout</code>):
+        </p>
+        <div class="metric-strip">
+          <div class="metric-box">
+            <span class="metric-label">1. Check Address (Database)</span>
+            <strong>40 ms</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">2. Ask Bank to Pay (HTTP)</span>
+            <strong>120 ms</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">3. Check Stock (Warehouse)</span>
+            <strong>50 ms</strong>
+          </div>
+          <div class="metric-box metric-highlight">
+            <span class="metric-label">One-by-One Total</span>
+            <strong>210 ms</strong>
+          </div>
+        </div>
+        <p>
+          If the computer does these one-by-one (<strong>Sequential execution</strong>), it spends <strong>208 ms out of 210 ms</strong> just sitting idle waiting for replies over the internet! If 100 shoppers click “Buy Now” at once, shopper #100 waits <strong>21 seconds</strong>.
+        </p>
+        <div class="callout callout-question">
+          <strong>Simple Question:</strong> <em>“Why not just open 100 separate copies of our Java program (100 OS Processes) so each copy handles 1 shopper?”</em>
+        </div>
+        <p>
+          Because every <strong>OS Process</strong> (a full running program) gets its own locked room in computer memory (RAM). Opening 100 copies of a Java app means <strong>100 separate memory heaps</strong>—eating gigabytes of RAM fast. Also, two separate processes cannot easily peek at each other’s data; they have to send slow messages back and forth (like mailing letters instead of talking in the same room).
+        </p>
+        <p class="transition-line">
+          → <strong>The Solution:</strong> Keep <strong>1 Process</strong> (one running Java app) and create multiple <strong>Threads</strong> (helpers) inside it that share the same memory while doing tasks simultaneously.
+        </p>
+      </article>
+
+      <!-- 2. Mental Model & Everyday + Telugu Analogies -->
+      <article class="card">
+        <div class="section-eyebrow">02 · Layman Analogies (School &amp; Telugu)</div>
+        <h2>Three Easy Ways to Picture Process vs. Thread</h2>
+
+        <div class="two-col">
+          <div class="subcard">
+            <h3>1. Restaurant Building vs. Chefs (Telugu)</h3>
+            <p class="telugu-note">
+              <strong>OS Process = Oka Independent Restaurant.</strong> Prati restaurant ki separate kitchen, separate fridge (Heap), and separate address untayi. Two restaurants cannot directly pick items from each other’s fridge—delivery pampali.<br/><br/>
+              <strong>Threads = Aa okka kitchen lo pani chese Chefs.</strong> Andaru <em>same kitchen &amp; same fridge</em> share cheskuntaru, kani prati chef ki valla own cutting board &amp; recipe step (Stack) untayi. Oka chef milk boil ayye varaku wait chestunte, inko chef vegetables cut cheyagaladu!
+            </p>
+          </div>
+          <div class="subcard">
+            <h3>2. Shared Family Fridge vs. School Notebook</h3>
+            <p class="telugu-note">
+              <strong>Shared Fridge (Heap &amp; Metaspace):</strong> Everyone at home can open the same fridge, see the milk bottle, or drink from it.<br/><br/>
+              <strong>Personal Notebook (Thread Stack):</strong> You and your sibling each have your own rough notebook in your school bag. Your sibling cannot accidentally erase what you wrote inside your own notebook!
+            </p>
+          </div>
+        </div>
+
+        <div class="subcard" style="margin-top: 0.9rem;">
+          <h3>3. Two School Buses vs. 40 Students in One Bus</h3>
+          <p class="telugu-note">
+            Putting every single student in their own separate school bus (<strong>separate Processes</strong>) wastes fuel, engines, and road space. Putting 40 students (<strong>Threads</strong>) inside <strong>one bus (1 Process)</strong> shares the engine and AC, while every student still keeps their own backpack (<strong>Private Stack</strong>)!
+          </p>
+        </div>
+
+        <div class="callout callout-warn">
+          <strong>Where Analogies End (Real Computer Truth):</strong> Real chefs or students have eyes and won’t grab the same spoon blindly. Computer threads have <strong>zero awareness of each other</strong>—if two threads change the same number in the shared fridge at the exact same moment without rules, data gets messed up!
+        </div>
+      </article>
+
+      <!-- 3. Interactive Architecture & Timeline Simulator -->
+      <article class="card">
+        <div class="section-eyebrow">03 · Interactive Visuals &amp; Simulation</div>
+        <h2>See It in Action: Memory &amp; Time Overlap</h2>
+
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-sim-tab="memory" role="tab">Memory: Processes vs. Threads</button>
+          <button class="tab-btn" data-sim-tab="timeline" role="tab">Timeline: One-by-One vs. Together</button>
+        </div>
+
+        <!-- Memory Panel -->
+        <div id="sim-panel-memory" class="sim-panel active">
+          <div class="toggle-pills">
+            <button class="pill-btn active" data-arch="threads">Option B: 1 Program (Process) + 2 Helpers (Threads)</button>
+            <button class="pill-btn" data-arch="processes">Option A: 2 Separate Programs (Processes)</button>
+          </div>
+          <div id="arch-diagram" class="arch-stage" aria-live="polite"></div>
+        </div>
+
+        <!-- Timeline Panel -->
+        <div id="sim-panel-timeline" class="sim-panel">
+          <div class="toggle-pills">
+            <button class="pill-btn active" data-scenario="breakfast">Example: Morning Breakfast</button>
+            <button class="pill-btn" data-scenario="download">Example: Downloading 3 Files</button>
+            <button class="pill-btn" data-scenario="checkout">Example: Shopping Checkout API</button>
+          </div>
+          <p id="sim-scenario-desc" class="muted">
+            Boil Milk (4 min), Bake Muffins in Oven (12 min), Pack School Bag (5 min) — watch how doing them together saves waiting time!
+          </p>
+          <div class="sim-controls">
+            <button id="run-seq-btn" class="btn btn-secondary" type="button">▶ Run One-by-One (Sequential)</button>
+            <button id="run-conc-btn" class="btn btn-primary" type="button">▶ Run Together (Concurrent)</button>
+            <span id="sim-clock" class="clock-readout">Elapsed: 0</span>
+          </div>
+
+          <div class="timeline-tracks">
+            <div class="track-row">
+              <span id="label-t1" class="track-label">Task 1</span>
+              <div class="track-bar-bg"><div id="bar-db" class="track-bar bar-db"></div></div>
+            </div>
+            <div class="track-row">
+              <span id="label-t2" class="track-label">Task 2</span>
+              <div class="track-bar-bg"><div id="bar-pay" class="track-bar bar-pay"></div></div>
+            </div>
+            <div class="track-row">
+              <span id="label-t3" class="track-label">Task 3</span>
+              <div class="track-bar-bg"><div id="bar-inv" class="track-bar bar-inv"></div></div>
+            </div>
+          </div>
+          <p id="sim-summary" class="sim-summary muted">Pick any everyday example above and click a Run button to see the difference.</p>
+        </div>
+      </article>
+
+      <!-- 4. Plain-English Dictionary + JVM Internals -->
+      <article class="card">
+        <div class="section-eyebrow">04 · Plain-English Glossary &amp; Inside the JVM</div>
+        <h2>Tech Words Translated to Simple English</h2>
+        <div class="glossary-grid">
+          <div class="glossary-item">
+            <strong>OS Process (PID)</strong>
+            <span>One running app (like Chrome or your Java app). Its <strong>PID</strong> is like its unique school roll number given by Windows/Linux.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Thread</strong>
+            <span>A single worker inside that app. One app can have 1 worker or 200 workers!</span>
+          </div>
+          <div class="glossary-item">
+            <strong>JVM Heap</strong>
+            <span>The <strong>Shared Fridge</strong>. Every Java object you create with <code>new</code> lives here so all threads can reach it.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Metaspace (<code>static</code>)</strong>
+            <span>The <strong>School Notice Board</strong>. Class blueprints and <code>static</code> variables live here—shared by every thread.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>JVM Stack</strong>
+            <span>A thread’s <strong>Personal Notebook</strong> (~1 MB). Local variables inside a method live here and stay private to that thread.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>PC Register</strong>
+            <span>A <strong>Bookmark</strong>. Remembers which exact line of code that thread is reading right now.</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5. Runnable Java Examples (Beginner -> Real World) -->
+      <article class="card">
+        <div class="section-eyebrow">05 · Runnable Java Examples (Easy → Real-World)</div>
+        <h2>4 Examples You Can Copy &amp; Run</h2>
+        <p class="muted">Start with Example 1 (plain breakfast code), then see shared vs. private memory, then compare slow vs. fast backend code.</p>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-code-tab="cooking">1. Morning Breakfast (Easiest)</button>
+          <button class="tab-btn" data-code-tab="fridge">2. Shared Fridge vs. Notebook</button>
+          <button class="tab-btn" data-code-tab="before">3. Slow One-by-One App</button>
+          <button class="tab-btn" data-code-tab="after">4. Fast Multi-Thread App</button>
+        </div>
+
+        <div id="code-panel-cooking" class="code-panel active">
+          <div class="code-toolbar">
+            <span>SimpleCookingExample.java · 2 helpers working at the same time</span>
+            <button class="copy-btn" data-copy="code-cooking">Copy</button>
+          </div>
+<pre><code id="code-cooking">public class SimpleCookingExample {
+    public static void main(String[] args) throws InterruptedException {
+        long start = System.currentTimeMillis();
+
+        // Helper 1: Boils milk (takes 2 seconds)
+        Thread milkHelper = new Thread(() -> {
+            sleepSeconds(2);
+            System.out.println("Milk is boiled! Done by: " + Thread.currentThread().getName());
+        }, "Milk-Helper");
+
+        // Helper 2: Toasts bread (takes 1 second)
+        Thread toastHelper = new Thread(() -> {
+            sleepSeconds(1);
+            System.out.println("Toast is ready! Done by: " + Thread.currentThread().getName());
+        }, "Toast-Helper");
+
+        milkHelper.start();  // Tell Milk-Helper to begin
+        toastHelper.start(); // Tell Toast-Helper to begin right away (don't wait!)
+
+        milkHelper.join();   // Main thread waits until milk is done
+        toastHelper.join();  // Main thread waits until toast is done
+
+        System.out.println("Breakfast ready in " + (System.currentTimeMillis() - start) + " ms (~2000 ms, not 3000 ms!)");
+    }
+
+    static void sleepSeconds(int sec) {
+        try { Thread.sleep(sec * 1000L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+}</code></pre>
+        </div>
+
+        <div id="code-panel-fridge" class="code-panel">
+          <div class="code-toolbar">
+            <span>SharedVsPrivateExample.java · Proves Fridge (static/Heap) vs. Notebook (local Stack)</span>
+            <button class="copy-btn" data-copy="code-fridge">Copy</button>
+          </div>
+<pre><code id="code-fridge">public class SharedVsPrivateExample {
+    // SHARED NOTICE BOARD / FRIDGE: Both siblings see this same number
+    static int chocolatesInFridge = 10;
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable siblingTask = () -> {
+            // PERSONAL NOTEBOOK: Private to each thread! Siblings can't touch each other's copy
+            int myPersonalNotes = 0;
+            myPersonalNotes = myPersonalNotes + 1;
+
+            chocolatesInFridge = chocolatesInFridge - 1; // Both take from the SAME fridge
+
+            System.out.println(Thread.currentThread().getName()
+                    + " | myPersonalNotes=" + myPersonalNotes
+                    + " | chocolatesLeft=" + chocolatesInFridge);
+        };
+
+        Thread sister = new Thread(siblingTask, "Sister");
+        Thread brother = new Thread(siblingTask, "Brother");
+
+        sister.start();
+        brother.start();
+        sister.join();
+        brother.join();
+    }
+}</code></pre>
+        </div>
+
+        <div id="code-panel-before" class="code-panel">
+          <div class="code-toolbar">
+            <span>SequentialDemo.java · ~210 ms total (does 1 task at a time)</span>
+            <button class="copy-btn" data-copy="code-before">Copy</button>
+          </div>
+<pre><code id="code-before">public class SequentialDemo {
+    public static void main(String[] args) throws InterruptedException {
+        long start = System.currentTimeMillis();
+
+        callService("Database", 40);
+        callService("PaymentGateway", 120);
+        callService("Inventory", 50);
+
+        System.out.println("Total sequential time: " + (System.currentTimeMillis() - start) + " ms");
+    }
+
+    static void callService(String name, long delayMs) throws InterruptedException {
+        Thread.sleep(delayMs); // Simulates waiting for internet/database reply
+        System.out.println(name + " done on " + Thread.currentThread().getName());
+    }
+}</code></pre>
+        </div>
+
+        <div id="code-panel-after" class="code-panel">
+          <div class="code-toolbar">
+            <span>MultiThreadDemo.java · ~120 ms total (runs all 3 together inside 1 PID)</span>
+            <button class="copy-btn" data-copy="code-after">Copy</button>
+          </div>
+<pre><code id="code-after">public class MultiThreadDemo {
+    public static void main(String[] args) throws InterruptedException {
+        long start = System.currentTimeMillis();
+
+        Thread dbThread = new Thread(() -> callService("Database", 40), "db-worker");
+        Thread payThread = new Thread(() -> callService("PaymentGateway", 120), "pay-worker");
+        Thread invThread = new Thread(() -> callService("Inventory", 50), "inv-worker");
+
+        dbThread.start();
+        payThread.start();
+        invThread.start();
+
+        // Wait for all 3 helpers to finish before stopping the stopwatch
+        dbThread.join();
+        payThread.join();
+        invThread.join();
+
+        System.out.println("Total concurrent time: " + (System.currentTimeMillis() - start) + " ms");
+    }
+
+    static void callService(String name, long delayMs) {
+        try {
+            Thread.sleep(delayMs);
+            System.out.println(name + " done on " + Thread.currentThread().getName()
+                    + " | PID=" + ProcessHandle.current().pid());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}</code></pre>
+        </div>
+
+        <div class="callout">
+          <strong>4 Java Commands in Plain English:</strong>
+          <code>new Thread(...)</code> = hire a helper and tell them their job ·
+          <code>.start()</code> = blow the whistle to start working ·
+          <code>Thread.sleep(ms)</code> = pause/wait (like waiting for milk to boil) ·
+          <code>.join()</code> = “wait here until that helper finishes!”
+        </div>
+      </article>
+
+      <!-- 6. Predict -> Execute -> Explain -->
+      <article class="card">
+        <div class="section-eyebrow">06 · Predict → Execute → Explain</div>
+        <h2>Guess the Output Before Running!</h2>
+<pre><code>public class MemorySplitSnippet {
+    static int sharedCounter = 0; // Shared Notice Board (Metaspace)
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable task = () -> {
+            int localVar = 0; // Personal Notebook (Private Stack)
+            localVar++;
+            sharedCounter++;
+            System.out.println(Thread.currentThread().getName()
+                    + " -> localVar=" + localVar + ", sharedCounter=" + sharedCounter);
+        };
+
+        Thread t1 = new Thread(task, "Worker-1");
+        Thread t2 = new Thread(task, "Worker-2");
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+        System.out.println("All workers finished!");
+    }
+}</code></pre>
+
+        <div class="predict-box">
+          <div class="predict-q">
+            <p><strong>Q1:</strong> Can <code>localVar</code> ever print <code>2</code>?</p>
+            <div class="radio-row">
+              <label><input type="radio" name="q1" value="yes" /> Yes, if Worker-2 runs after Worker-1</label>
+              <label><input type="radio" name="q1" value="no" /> No, each thread has its own private notebook (Stack)</label>
+            </div>
+          </div>
+          <div class="predict-q">
+            <p><strong>Q2:</strong> Is <code>Worker-1</code> guaranteed to print first with <code>sharedCounter=1</code>, then <code>Worker-2</code> with <code>2</code>?</p>
+            <div class="radio-row">
+              <label><input type="radio" name="q2" value="yes" /> Yes, because <code>t1.start()</code> was written first</label>
+              <label><input type="radio" name="q2" value="no" /> No, the computer can run Worker-2 first—or both can read 0 at the same time!</label>
+            </div>
+          </div>
+          <div class="predict-q">
+            <p><strong>Q3:</strong> Why did we write <code>t1.join()</code> and <code>t2.join()</code> before printing <code>"All workers finished!"</code>?</p>
+            <div class="radio-row">
+              <label><input type="radio" name="q3" value="wait" /> So the main thread waits until both workers finish before printing that line</label>
+              <label><input type="radio" name="q3" value="speed" /> To make the threads run twice as fast</label>
+            </div>
+          </div>
+
+          <button id="reveal-predict-btn" class="btn btn-primary" type="button">Check &amp; Reveal Plain-English Explanation</button>
+          <div id="predict-answer" class="reveal-box hidden">
+            <p id="predict-score"></p>
+            <ul class="clean-list">
+              <li><strong>Q1 — Never 2:</strong> <code>localVar</code> lives inside each thread’s <strong>private notebook (JVM Stack)</strong>. <code>Worker-1</code> and <code>Worker-2</code> each start with their own fresh <code>0</code> and turn it into <code>1</code>.</li>
+              <li><strong>Q2 — Order is NOT guaranteed:</strong> Calling <code>t1.start()</code> only says “Worker-1 is ready.” The OS might let <code>Worker-2</code> run first! Even trickier: <code>sharedCounter++</code> is actually 3 tiny steps (read → add 1 → write back), so both threads can read <code>0</code> at the same instant and both print <code>1</code>! (We fix this in Module 3.)</li>
+              <li><strong>Q3 — Waiting with <code>join()</code>:</strong> Without <code>join()</code>, the <code>main</code> thread wouldn’t wait—it could print <code>"All workers finished!"</code> even before <code>Worker-1</code> or <code>Worker-2</code> printed anything!</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 7. Real-Life Apps, Enterprise Context & Next Bridge -->
+      <article class="card">
+        <div class="section-eyebrow">07 · Everyday Apps &amp; Enterprise Reality</div>
+        <h2>Where You See This Every Day</h2>
+        <div class="example-grid">
+          <div class="example-card">
+            <span class="example-tag">Everyday Apps</span>
+            <h3>YouTube, Games &amp; Browsers</h3>
+            <ul class="clean-list" style="margin-bottom:0;">
+              <li><strong>YouTube:</strong> One thread downloads the next video seconds, one plays sound, and another lets you scroll comments—so the screen never freezes!</li>
+              <li><strong>Video Games:</strong> One thread draws graphics, another plays music, another moves enemies.</li>
+            </ul>
+          </div>
+          <div class="example-card">
+            <span class="example-tag">Spring Boot Backend</span>
+            <h3>Embedded Tomcat &amp; Interviews</h3>
+            <ul class="clean-list" style="margin-bottom:0;">
+              <li><strong>Spring Boot:</strong> Runs as <strong>1 OS Process</strong> (1 PID). Tomcat keeps ~200 worker threads ready so 200 users don’t wait in a single line.</li>
+              <li><strong>Interview Tip:</strong> Threads don’t make 1 CPU step faster—they save memory (shared Heap) and let work overlap during waiting!</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>Next Question → Topic 2:</strong> Suppose your laptop only has <strong>4 or 8 CPU cores</strong> (brains), but Tomcat creates <strong>200 threads</strong>. How can 200 workers run on just 4 brains at the “same time”—and what hidden cost does switching between them create? That’s <strong>Concurrency vs. Parallelism &amp; Context Switching</strong>.
+        </div>
+      </article>
+
+      <!-- 8. Mandatory Hands-On Exercise -->
+      <article class="card card-lab" id="lab-section">
+        <div class="section-eyebrow">08 · Mandatory Hands-On Lab</div>
+        <h2>Try It Yourself: <code>ProcessVsThreadLab.java</code></h2>
+        <p>Write and run a small Java program (like a stopwatch test!) that:</p>
+        <ol class="clean-list">
+          <li>Creates a helper method that pretends to download a file or call an API by sleeping for <strong>300 ms</strong> (<code>Thread.sleep(300)</code>).</li>
+          <li><strong>Test 1 (One-by-One):</strong> Calls that method <strong>4 times in a row</strong> and prints how many milliseconds it took (should be around <strong>1200 ms</strong>).</li>
+          <li><strong>Test 2 (Together with Threads):</strong> Runs those <strong>4 calls at the same time</strong> using 4 separate <code>Thread</code> objects, waits for all 4 using <code>join()</code>, and prints:
+            each thread’s name, the program’s PID (<code>ProcessHandle.current().pid()</code>), and total time (should drop to around <strong>300 ms</strong>!).</li>
+        </ol>
+
+        <div class="hints-block">
+          <button class="btn btn-ghost hint-toggle" data-hint="1" type="button">Show Hint 1 (Stopwatch Timing)</button>
+          <button class="btn btn-ghost hint-toggle" data-hint="2" type="button">Show Hint 2 (Same PID Proof)</button>
+          <button class="btn btn-ghost hint-toggle" data-hint="3" type="button">Show Hint 3 (Start All Before Join!)</button>
+          <div id="hint-display" class="reveal-box hidden"></div>
+        </div>
+
+        <label class="field-label" for="lab-notes">Your Code / Output Scratchpad (auto-saved in your browser):</label>
+        <textarea id="lab-notes" class="code-textarea" rows="7" placeholder="Paste your ProcessVsThreadLab.java code or console output here...&#10;&#10;Expected result:&#10;One-by-one (Sequential): ~1205 ms&#10;Together (Concurrent): ~305 ms | All 4 threads show the exact same PID!"></textarea>
+
+        <div class="lab-footer">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="lab-complete-check" />
+            <span>I ran <code>ProcessVsThreadLab.java</code> and saw ~1200 ms drop to ~300 ms inside the same PID.</span>
+          </label>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== VIEW 2: ROADMAP & PROGRESS TRACKER ==================== -->
+    <section id="view-roadmap" class="view" aria-labelledby="roadmap-title">
+      <div class="view-header">
+        <div>
+          <h1 id="roadmap-title">11-Module Roadmap &amp; Progress Tracker</h1>
+          <p class="muted">Track your topic mastery, weak areas, and strong areas. Progress saves automatically in your browser.</p>
+        </div>
+        <button id="reset-progress-btn" class="btn btn-ghost" type="button">Reset Progress</button>
+      </div>
+
+      <div class="tracker-summary card">
+        <div class="tracker-stats">
+          <div>
+            <span class="metric-label">Overall Completion</span>
+            <strong id="overall-percent">0%</strong>
+          </div>
+          <div>
+            <span class="metric-label">Topics Completed / Mastered</span>
+            <strong id="completed-count">0 / 62</strong>
+          </div>
+          <div>
+            <span class="metric-label">Current Focus</span>
+            <strong id="current-focus-label">M1 · T1</strong>
+          </div>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="overall-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div class="two-col notes-grid">
+          <div>
+            <label class="field-label" for="weak-areas-input">Recurring Mistakes / Weak Areas</label>
+            <input id="weak-areas-input" class="text-input" type="text" placeholder="e.g., Confusing volatile visibility vs atomicity" />
+          </div>
+          <div>
+            <label class="field-label" for="strong-areas-input">Strong Areas</label>
+            <input id="strong-areas-input" class="text-input" type="text" placeholder="e.g., Spring Boot REST lifecycle, Executor intuition" />
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="pill-btn active" data-filter="ALL">All Modules</button>
+        <button class="pill-btn" data-filter="IN PROGRESS">In Progress</button>
+        <button class="pill-btn" data-filter="COMPLETED">Completed / Mastered</button>
+        <button class="pill-btn" data-filter="NOT STARTED">Not Started</button>
+      </div>
+
+      <div id="roadmap-list" class="roadmap-list"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: CAPSTONE PROJECTS ==================== -->
+    <section id="view-capstones" class="view" aria-labelledby="capstones-title">
+      <div class="view-header">
+        <div>
+          <h1 id="capstones-title">8 Capstone Mastery Projects</h1>
+          <p class="muted">Production-grade concurrency engineering projects unlocked after Module 11.</p>
+        </div>
+      </div>
+      <div id="capstones-grid" class="capstones-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: METHODOLOGY & CHARTER ==================== -->
+    <section id="view-methodology" class="view" aria-labelledby="charter-title">
+      <div class="view-header">
+        <div>
+          <h1 id="charter-title">Mentor Charter &amp; Core Pedagogy</h1>
+          <p class="muted">The learning contract, concept evolution loop, and PR-level review standards.</p>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="section-eyebrow">Core Pedagogy</div>
+        <h2>Concept-Driven Evolution Loop</h2>
+        <div class="evolution-flow" id="evolution-flow"></div>
+      </article>
+
+      <div class="two-col">
+        <article class="card">
+          <div class="section-eyebrow">Strict Constraints</div>
+          <h2>5 Rules of Engagement</h2>
+          <ol class="clean-list">
+            <li><strong>No disconnected definitions:</strong> Always establish the failing problem before naming the Java API.</li>
+            <li><strong>One concept per turn:</strong> Never dump an entire module at once.</li>
+            <li><strong>Mentor controls sequence:</strong> Follow the dependency chain without skipping steps.</li>
+            <li><strong>No premature questioning:</strong> Explain the full logical flow first; reserve questions for output prediction and exercises.</li>
+            <li><strong>No hands-on = no next topic:</strong> Every topic requires code/debugging completion.</li>
+          </ol>
+        </article>
+
+        <article class="card">
+          <div class="section-eyebrow">Assessment Rubric</div>
+          <h2>PR Review &amp; Comprehension Grading</h2>
+          <p><strong>Code Review Dimensions:</strong> Race conditions, visibility gaps, atomicity bugs, deadlock risks, interruption safety, and production lock contention (Hint-First rule).</p>
+          <div class="rubric-tags">
+            <span class="status-tag tag-mastered">Correct and Complete</span>
+            <span class="status-tag tag-hands">Mostly Correct (Minor Gap)</span>
+            <span class="status-tag tag-progress">Partially Understood</span>
+            <span class="status-tag tag-bad">Incorrect / Misconception</span>
+          </div>
+          <p class="muted small-note">
+            Learner Baseline: ~8 years Java &amp; Spring Boot backend experience · Simple English + Telugu analogies · Tied to Tomcat, HikariCP, Kafka, and Microservices.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Personal Java Concurrency Mentor · Zero-Setup Static App (HTML / CSS / JS) · Local Progress Saved Automatically</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
